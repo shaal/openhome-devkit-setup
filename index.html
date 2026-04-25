@@ -252,11 +252,15 @@ async function connect() {
     state.chars.apiKey    = await service.getCharacteristic(API_KEY_UUID);
     try {
       state.chars.heartbeat = await service.getCharacteristic(HEARTBEAT_UUID);
+      // A real listener (even a no-op) is needed on some Android Chrome
+      // builds for notifications to actually keep the GATT link alive.
+      state.chars.heartbeat.addEventListener("characteristicvaluechanged", () => {});
       await state.chars.heartbeat.startNotifications();
-      // Heartbeats are silent — no handler needed beyond keeping the link alive.
     } catch (e) {
       // Heartbeat is optional; older firmware may not have it.
     }
+
+    startKeepalive();
 
     log("Connected to OpenHome DevKit ✓", "ok");
     setPill($("conn-pill"), "Connected", "on");
@@ -275,7 +279,23 @@ async function connect() {
   }
 }
 
+// Periodically read the Wi-Fi status characteristic to keep the GATT link
+// from going idle. Some Android Chrome builds drop the connection after
+// ~5s of no client-initiated activity.
+let keepaliveTimer = null;
+function startKeepalive() {
+  stopKeepalive();
+  keepaliveTimer = setInterval(async () => {
+    if (!state.chars.status || !state.device || !state.device.gatt.connected) return;
+    try { await state.chars.status.readValue(); } catch {}
+  }, 3000);
+}
+function stopKeepalive() {
+  if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
+}
+
 function onDisconnected() {
+  stopKeepalive();
   log("Speaker disconnected.", "err");
   setPill($("conn-pill"), "Disconnected", "off");
   setPill($("wifi-pill"), "Not connected", "off");
@@ -294,6 +314,7 @@ function onDisconnected() {
 }
 
 async function disconnect() {
+  stopKeepalive();
   if (state.device && state.device.gatt.connected) {
     state.device.gatt.disconnect();
   }
