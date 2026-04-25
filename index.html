@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenHome DevKit Setup</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #141a2e;
+    --panel-2: #1b2240;
+    --border: #2a335a;
+    --fg: #e7ecff;
+    --muted: #8a93b8;
+    --accent: #6ea8ff;
+    --accent-2: #9ad0ff;
+    --good: #4ade80;
+    --bad: #f87171;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 32px 16px 80px; }
+  .container { width: 100%; max-width: 720px; }
+  header { text-align: center; margin-bottom: 24px; }
+  header h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--accent-2); font-weight: 600; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button { background: var(--accent); color: #07101f; border: none; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; transition: filter 0.15s; }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
+  button:disabled { background: var(--panel-2); color: var(--muted); cursor: not-allowed; }
+  button.secondary { background: var(--panel-2); color: var(--fg); border: 1px solid var(--border); }
+  input[type="text"], input[type="password"] { background: var(--panel-2); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 14px; flex: 1 1 auto; min-width: 0; font-family: inherit; }
+  input[type="text"]:focus, input[type="password"]:focus { outline: none; border-color: var(--accent); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+  .pill.on { color: var(--good); border-color: rgba(74, 222, 128, 0.4); }
+  .pill.off { color: var(--bad); border-color: rgba(248, 113, 113, 0.4); }
+  .pill.busy { color: var(--warn); border-color: rgba(251, 191, 36, 0.4); }
+  .networks { list-style: none; padding: 0; margin: 12px 0 0; max-height: 320px; overflow-y: auto; }
+  .networks li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; cursor: pointer; transition: background 0.1s; }
+  .networks li:hover { background: var(--panel-2); }
+  .networks li .ssid { font-weight: 600; }
+  .networks li .meta { color: var(--muted); font-size: 12px; }
+  .bars { display: inline-block; width: 60px; height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; vertical-align: middle; margin-right: 8px; }
+  .bars > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .log { background: #07101f; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; max-height: 240px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; color: var(--muted); }
+  .log .ok { color: var(--good); }
+  .log .err { color: var(--bad); }
+  .log .info { color: var(--accent-2); }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .step { opacity: 0.55; transition: opacity 0.2s; }
+  .step.active { opacity: 1; }
+  .step.locked { pointer-events: none; }
+  details { margin-top: 12px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .warning { background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); color: #fde68a; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  .error-box { background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.3); color: #fecaca; border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+  code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>OpenHome DevKit Setup</h1>
+  <p>Pair your speaker over Bluetooth, hand it Wi-Fi, and link it to your account.</p>
+  <p style="margin-top: 10px;">
+    <a href="https://github.com/shaal/openhome-devkit-setup" target="_blank" rel="noopener" style="color: var(--accent-2); font-size: 13px; text-decoration: none;">View source on GitHub ↗</a>
+    <span style="color: var(--muted); font-size: 13px;"> · </span>
+    <a href="https://github.com/shaal/openhome-devkit-setup/blob/main/index.html" target="_blank" rel="noopener" style="color: var(--accent-2); font-size: 13px; text-decoration: none;">Read this page's code ↗</a>
+  </p>
+</header>
+
+<div class="card">
+  <div class="warning" style="background: rgba(110, 168, 255, 0.08); border-color: rgba(110, 168, 255, 0.3); color: var(--accent-2);">
+    <strong>This page handles credentials.</strong> Verify it before trusting it: open DevTools → Network and confirm
+    no outbound requests are made. The only traffic is Bluetooth, directly to your speaker.
+    A strict Content-Security-Policy (<code style="background: rgba(0,0,0,0.2);">connect-src 'none'</code>) blocks all network calls from this page.
+    <a href="https://github.com/shaal/openhome-devkit-setup#trust--verification" target="_blank" rel="noopener" style="color: var(--accent-2);">How to verify ↗</a>
+  </div>
+</div>
+
+<div id="unsupported" class="card" style="display:none">
+  <div class="error-box">
+    <strong>Web Bluetooth is not available in this browser.</strong>
+    Use desktop <strong>Chrome</strong> or <strong>Edge</strong> (or Chrome on Android). Firefox, Safari, and iOS browsers do not support Web Bluetooth.
+  </div>
+</div>
+
+<div id="not-secure" class="card" style="display:none">
+  <div class="error-box">
+    <strong>This page must be served over HTTPS.</strong>
+    Open it via the deployed URL (e.g. on Cloudflare Pages), not by double-clicking the file.
+  </div>
+</div>
+
+<!-- Step 1: Connect -->
+<div id="step-connect" class="card step active">
+  <h2>1. Connect to the speaker <span id="conn-pill" class="pill off">Disconnected</span></h2>
+  <p class="hint">Power the speaker on and wait ~1 minute so it starts advertising over Bluetooth.</p>
+  <div class="row">
+    <button id="btn-connect">Connect via Bluetooth</button>
+    <button id="btn-disconnect" class="secondary" disabled>Disconnect</button>
+  </div>
+  <p class="hint">When the browser dialog opens, pick the device named <code>openhome_…</code>.</p>
+</div>
+
+<!-- Step 2: Wi-Fi -->
+<div id="step-wifi" class="card step locked">
+  <h2>2. Pick a Wi-Fi network <span id="wifi-pill" class="pill off">Not connected</span></h2>
+  <div class="row">
+    <button id="btn-scan" disabled>Scan networks</button>
+    <button id="btn-refresh-status" class="secondary" disabled>Refresh status</button>
+  </div>
+  <ul id="networks" class="networks"></ul>
+  <div id="wifi-prompt" style="display:none; margin-top: 12px;">
+    <p class="hint" id="wifi-prompt-label"></p>
+    <div class="row">
+      <input id="wifi-password" type="password" placeholder="Wi-Fi password" autocomplete="off" />
+      <button id="btn-wifi-submit">Connect</button>
+      <button id="btn-wifi-cancel" class="secondary">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Step 3: API key -->
+<div id="step-key" class="card step locked">
+  <h2>3. Link your OpenHome account <span id="key-pill" class="pill off">Not linked</span></h2>
+  <p class="hint">Paste the value from your OpenHome profile (or the credential the OpenHome team has asked you to use).</p>
+  <div class="row">
+    <input id="api-key" type="password" placeholder="OpenHome API key / credential" autocomplete="off" />
+    <button id="btn-key-submit" disabled>Send</button>
+  </div>
+  <p class="hint">The value is sent over Bluetooth straight to the speaker — it never leaves this page or the device.</p>
+</div>
+
+<!-- Activity log -->
+<div class="card">
+  <h2>Activity</h2>
+  <div id="log" class="log"></div>
+  <details>
+    <summary>About this page</summary>
+    <p class="hint" style="margin-top: 8px;">
+      This is a browser-based equivalent of OpenHome's BLE setup script. It uses
+      <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API" target="_blank" rel="noopener" style="color: var(--accent-2);">Web Bluetooth</a>
+      to talk to the speaker's GATT service directly. No data is sent to any server other than the speaker itself.
+      The page is a single static HTML file with no external dependencies — review it on
+      <a href="https://github.com/shaal/openhome-devkit-setup" target="_blank" rel="noopener" style="color: var(--accent-2);">GitHub</a>.
+    </p>
+  </details>
+</div>
+
+</div>
+
+<script>
+"use strict";
+
+// ── Protocol constants (must match the Pi server) ─────────────────────────
+const SERVICE_UUID       = "12345678-1234-5678-1234-56789abcdef0";
+const WIFI_SCAN_UUID     = "12345678-1234-5678-1234-56789abcdef1";
+const WIFI_CONNECT_UUID  = "12345678-1234-5678-1234-56789abcdef2";
+const WIFI_STATUS_UUID   = "12345678-1234-5678-1234-56789abcdef3";
+const API_KEY_UUID       = "12345678-1234-5678-1234-56789abcdef4";
+const HEARTBEAT_UUID     = "12345678-1234-5678-1234-56789abcdef5";
+const NAME_PREFIX        = "openhome";
+
+// ── State ────────────────────────────────────────────────────────────────
+const state = {
+  device: null,
+  server: null,
+  service: null,
+  chars: {},
+  networks: [],
+  selectedNetwork: null,
+};
+
+// ── DOM helpers ──────────────────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+
+function log(msg, kind = "") {
+  const line = document.createElement("div");
+  if (kind) line.className = kind;
+  const ts = new Date().toLocaleTimeString();
+  line.textContent = `[${ts}] ${msg}`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setPill(el, text, cls) {
+  el.textContent = text;
+  el.className = "pill " + cls;
+}
+
+function setStepActive(stepId, active) {
+  const el = $(stepId);
+  if (active) {
+    el.classList.add("active");
+    el.classList.remove("locked");
+  } else {
+    el.classList.remove("active");
+    el.classList.add("locked");
+  }
+}
+
+// ── Encoding helpers ─────────────────────────────────────────────────────
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function parseJson(value) {
+  try { return JSON.parse(dec.decode(value)); } catch { return null; }
+}
+
+// ── Environment checks ───────────────────────────────────────────────────
+function checkEnv() {
+  if (!("bluetooth" in navigator)) {
+    $("unsupported").style.display = "block";
+    document.querySelectorAll(".step button").forEach((b) => b.disabled = true);
+    return false;
+  }
+  if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+    $("not-secure").style.display = "block";
+    return false;
+  }
+  return true;
+}
+
+// ── Connect / disconnect ─────────────────────────────────────────────────
+async function connect() {
+  try {
+    log("Requesting Bluetooth device…", "info");
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: NAME_PREFIX }],
+      optionalServices: [SERVICE_UUID],
+    });
+    state.device = device;
+    device.addEventListener("gattserverdisconnected", onDisconnected);
+    log(`Selected ${device.name || device.id}`, "info");
+
+    const server = await device.gatt.connect();
+    state.server = server;
+    log("GATT connected. Discovering service…", "info");
+
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    state.service = service;
+
+    state.chars.scan      = await service.getCharacteristic(WIFI_SCAN_UUID);
+    state.chars.connect   = await service.getCharacteristic(WIFI_CONNECT_UUID);
+    state.chars.status    = await service.getCharacteristic(WIFI_STATUS_UUID);
+    state.chars.apiKey    = await service.getCharacteristic(API_KEY_UUID);
+    try {
+      state.chars.heartbeat = await service.getCharacteristic(HEARTBEAT_UUID);
+      await state.chars.heartbeat.startNotifications();
+      // Heartbeats are silent — no handler needed beyond keeping the link alive.
+    } catch (e) {
+      // Heartbeat is optional; older firmware may not have it.
+    }
+
+    log("Connected to OpenHome DevKit ✓", "ok");
+    setPill($("conn-pill"), "Connected", "on");
+    $("btn-connect").disabled = true;
+    $("btn-disconnect").disabled = false;
+    $("btn-scan").disabled = false;
+    $("btn-refresh-status").disabled = false;
+    $("btn-key-submit").disabled = false;
+    setStepActive("step-wifi", true);
+    setStepActive("step-key", true);
+
+    // Fetch initial Wi-Fi status so the user sees current state.
+    refreshWifiStatus().catch(() => {});
+  } catch (err) {
+    log(`Connect failed: ${err.message || err}`, "err");
+  }
+}
+
+function onDisconnected() {
+  log("Speaker disconnected.", "err");
+  setPill($("conn-pill"), "Disconnected", "off");
+  setPill($("wifi-pill"), "Not connected", "off");
+  setPill($("key-pill"), "Not linked", "off");
+  $("btn-connect").disabled = false;
+  $("btn-disconnect").disabled = true;
+  $("btn-scan").disabled = true;
+  $("btn-refresh-status").disabled = true;
+  $("btn-key-submit").disabled = true;
+  setStepActive("step-wifi", false);
+  setStepActive("step-key", false);
+  state.device = null;
+  state.server = null;
+  state.service = null;
+  state.chars = {};
+}
+
+async function disconnect() {
+  if (state.device && state.device.gatt.connected) {
+    state.device.gatt.disconnect();
+  }
+}
+
+// ── Wi-Fi scan ───────────────────────────────────────────────────────────
+async function scanWifi() {
+  if (!state.chars.scan) return;
+  $("btn-scan").disabled = true;
+  setPill($("wifi-pill"), "Scanning…", "busy");
+  state.networks = [];
+  renderNetworks();
+
+  const ch = state.chars.scan;
+  const handler = (ev) => {
+    const data = parseJson(ev.target.value);
+    if (!data) return;
+    switch (data.status) {
+      case "initiated":
+        log("Scan initiated on device…", "info");
+        break;
+      case "scanning":
+        log(data.message || "Scanning…", "info");
+        break;
+      case "network": {
+        const net = data.network || {};
+        state.networks.push(net);
+        renderNetworks();
+        break;
+      }
+      case "complete":
+        log(`Scan complete — ${data.total_networks ?? state.networks.length} network(s)`, "ok");
+        ch.removeEventListener("characteristicvaluechanged", handler);
+        ch.stopNotifications().catch(() => {});
+        $("btn-scan").disabled = false;
+        setPill($("wifi-pill"), state.networks.length ? "Pick a network" : "Not connected", state.networks.length ? "busy" : "off");
+        break;
+      case "error":
+        log(`Scan error: ${data.message || "unknown"}`, "err");
+        ch.removeEventListener("characteristicvaluechanged", handler);
+        ch.stopNotifications().catch(() => {});
+        $("btn-scan").disabled = false;
+        setPill($("wifi-pill"), "Scan failed", "off");
+        break;
+    }
+  };
+
+  try {
+    await ch.startNotifications();
+    ch.addEventListener("characteristicvaluechanged", handler);
+    await ch.writeValue(new Uint8Array([0x01]));
+    log("Scan request sent.", "info");
+  } catch (err) {
+    log(`Scan failed: ${err.message || err}`, "err");
+    $("btn-scan").disabled = false;
+    setPill($("wifi-pill"), "Not connected", "off");
+  }
+}
+
+function renderNetworks() {
+  const ul = $("networks");
+  ul.innerHTML = "";
+  if (!state.networks.length) return;
+  // Dedupe by SSID, keep strongest signal
+  const bySsid = new Map();
+  for (const n of state.networks) {
+    const cur = bySsid.get(n.ssid);
+    if (!cur || (n.signal || 0) > (cur.signal || 0)) bySsid.set(n.ssid, n);
+  }
+  const list = [...bySsid.values()].sort((a, b) => (b.signal || 0) - (a.signal || 0));
+  for (const net of list) {
+    const li = document.createElement("li");
+    const left = document.createElement("div");
+    const right = document.createElement("div");
+    left.innerHTML = `<div class="ssid">${escape(net.ssid || "(hidden)")}</div>
+                      <div class="meta">${escape(net.security || "Unknown")}</div>`;
+    const sig = Math.max(0, Math.min(100, net.signal || 0));
+    right.innerHTML = `<span class="bars"><span style="width:${sig}%"></span></span><span class="meta">${sig}%</span>`;
+    li.appendChild(left);
+    li.appendChild(right);
+    li.addEventListener("click", () => promptForPassword(net));
+    ul.appendChild(li);
+  }
+}
+
+function escape(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function promptForPassword(net) {
+  state.selectedNetwork = net;
+  $("wifi-prompt").style.display = "block";
+  $("wifi-prompt-label").textContent = `Selected: ${net.ssid}${net.security && net.security !== "Open" ? "" : " (open network — leave password blank)"}`;
+  $("wifi-password").value = "";
+  $("wifi-password").focus();
+}
+
+async function submitWifi() {
+  const net = state.selectedNetwork;
+  if (!net) return;
+  const password = $("wifi-password").value;
+  $("wifi-prompt").style.display = "none";
+  setPill($("wifi-pill"), "Connecting…", "busy");
+  try {
+    const payload = enc.encode(JSON.stringify({ ssid: net.ssid, password }));
+    await state.chars.connect.writeValue(payload);
+    log(`Sent credentials for ${net.ssid}.`, "info");
+    // Poll status for ~35s
+    const deadline = Date.now() + 35000;
+    let last = "";
+    while (Date.now() < deadline) {
+      const status = await readWifiStatus();
+      if (status) {
+        const stamp = `${status.state || "?"}: ${status.message || ""}`;
+        if (stamp !== last) { log(stamp, status.state === "connected" ? "ok" : status.state === "error" ? "err" : "info"); last = stamp; }
+        if (status.state === "connected") { setPill($("wifi-pill"), "Connected", "on"); return; }
+        if (status.state === "error") { setPill($("wifi-pill"), "Failed", "off"); return; }
+      }
+      await sleep(1000);
+    }
+    setPill($("wifi-pill"), "Timed out", "off");
+  } catch (err) {
+    log(`Wi-Fi connect failed: ${err.message || err}`, "err");
+    setPill($("wifi-pill"), "Failed", "off");
+  }
+}
+
+async function readWifiStatus() {
+  if (!state.chars.status) return null;
+  try {
+    const v = await state.chars.status.readValue();
+    return parseJson(v);
+  } catch { return null; }
+}
+
+async function refreshWifiStatus() {
+  const s = await readWifiStatus();
+  if (!s) return;
+  log(`Wi-Fi status — ${s.state || "?"}: ${s.message || ""}`, "info");
+  if (s.state === "connected") setPill($("wifi-pill"), "Connected", "on");
+}
+
+// ── API key ──────────────────────────────────────────────────────────────
+async function submitApiKey() {
+  const key = $("api-key").value.trim();
+  if (!key) { log("Enter an API key first.", "err"); return; }
+  $("btn-key-submit").disabled = true;
+  setPill($("key-pill"), "Verifying…", "busy");
+
+  const ch = state.chars.apiKey;
+  let resolveDone;
+  const done = new Promise((r) => (resolveDone = r));
+
+  const handler = (ev) => {
+    const data = parseJson(ev.target.value);
+    if (!data) return;
+    const st = data.state || "";
+    const msg = data.message || "";
+    if (st === "verifying") {
+      log(`API key: verifying — ${msg}`, "info");
+    } else if (st === "success") {
+      log(`API key: success — ${msg}`, "ok");
+      setPill($("key-pill"), "Linked", "on");
+      resolveDone();
+    } else if (st === "invalid") {
+      log(`API key: invalid — ${msg}`, "err");
+      setPill($("key-pill"), "Invalid", "off");
+      resolveDone();
+    } else if (st === "error") {
+      log(`API key: error — ${msg}`, "err");
+      setPill($("key-pill"), "Error", "off");
+      resolveDone();
+    }
+  };
+
+  try {
+    await ch.startNotifications();
+    ch.addEventListener("characteristicvaluechanged", handler);
+    await ch.writeValue(enc.encode(JSON.stringify({ api_key: key })));
+    log("API key sent.", "info");
+
+    // Don't wait forever — bail after 20s.
+    await Promise.race([done, sleep(20000)]);
+  } catch (err) {
+    log(`Send failed: ${err.message || err}`, "err");
+    setPill($("key-pill"), "Error", "off");
+  } finally {
+    try { ch.removeEventListener("characteristicvaluechanged", handler); } catch {}
+    try { await ch.stopNotifications(); } catch {}
+    $("btn-key-submit").disabled = false;
+  }
+}
+
+// ── Utilities ────────────────────────────────────────────────────────────
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ── Wire up ──────────────────────────────────────────────────────────────
+if (checkEnv()) {
+  $("btn-connect").addEventListener("click", connect);
+  $("btn-disconnect").addEventListener("click", disconnect);
+  $("btn-scan").addEventListener("click", scanWifi);
+  $("btn-refresh-status").addEventListener("click", refreshWifiStatus);
+  $("btn-wifi-submit").addEventListener("click", submitWifi);
+  $("btn-wifi-cancel").addEventListener("click", () => { $("wifi-prompt").style.display = "none"; });
+  $("btn-key-submit").addEventListener("click", submitApiKey);
+  $("api-key").addEventListener("keydown", (e) => { if (e.key === "Enter") submitApiKey(); });
+  $("wifi-password").addEventListener("keydown", (e) => { if (e.key === "Enter") submitWifi(); });
+}
+</script>
+</body>
+</html>
